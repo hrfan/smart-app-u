@@ -1,16 +1,20 @@
 <template>
 	<view class="page">
 		<!-- 顶部区域 -->
-		<view class="header">
-			<view class="header-top">
+		<view class="header" :style="{ paddingTop: statusBarHeight + 'px' }">
+			<view class="header-row">
 				<view class="back-btn" @click="goBack">
-					<uni-icons type="left" size="20" color="#fff"></uni-icons>
+					<uni-icons type="left" size="22" color="#fff"></uni-icons>
 				</view>
-				<text class="header-title">考勤打卡</text>
-				<view class="header-action" @click="showShiftPicker = true">
+				<view class="header-right" @click="showShiftPicker = true">
 					<text class="shift-text">{{ currentShift.name }}</text>
-					<uni-icons type="bottom" size="12" color="#fff"></uni-icons>
+					<uni-icons type="bottom" size="12" color="rgba(255,255,255,0.8)"></uni-icons>
 				</view>
+			</view>
+
+			<!-- 考勤标题 -->
+			<view class="header-title-wrap">
+				<text class="header-title">考勤打卡</text>
 			</view>
 
 			<!-- 日期和位置 -->
@@ -30,17 +34,16 @@
 
 		<!-- 打卡主区域 -->
 		<view class="clock-section">
+			<!-- 顶部操作栏 -->
+			<view class="clock-actions">
+				<view class="action-btn" @click="showClockTypePicker = true">
+					<uni-icons type="location" size="18" :color="isOutwork ? '#FAAD14' : '#1890FF'"></uni-icons>
+				</view>
+			</view>
+
 			<!-- 当前时间 -->
 			<view class="time-display">
 				<text class="time-value">{{ currentTime }}</text>
-			</view>
-
-			<!-- 外勤切换 -->
-			<view class="outwork-toggle" @click="toggleOutwork">
-				<view class="toggle-switch" :class="{active: isOutwork}">
-					<view class="toggle-knob"></view>
-				</view>
-				<text class="toggle-label">外勤打卡</text>
 			</view>
 
 			<!-- 打卡按钮 - 3D翻转 -->
@@ -124,7 +127,7 @@
 			</view>
 
 			<view class="record-list" v-if="clockRecords.length > 0">
-				<view class="record-item" v-for="(item, index) in clockRecords" :key="index">
+				<view class="record-item" v-for="(item, index) in clockRecords" :key="index" @click="showClockDetail(item)">
 					<view class="record-left">
 						<view class="record-icon" :class="[item.type, item.statusClass]">
 							<uni-icons :type="item.icon" size="18" color="#fff"></uni-icons>
@@ -148,16 +151,32 @@
 			</view>
 		</view>
 
-		<!-- 补卡申请入口 -->
-		<view class="remedy-section" @click="showRemedyModal = true">
-			<view class="remedy-icon">
-				<uni-icons type="paperplane" size="20" color="#1890FF"></uni-icons>
+		<!-- 补卡记录 -->
+		<view class="remedy-section">
+			<view class="remedy-header">
+				<text class="remedy-title">补卡记录</text>
+				<view class="remedy-add" @click="showRemedyModal = true">
+					<uni-icons type="plus" size="14" color="#1890FF"></uni-icons>
+					<text class="remedy-add-text">申请补卡</text>
+				</view>
 			</view>
-			<view class="remedy-content">
-				<text class="remedy-title">补卡申请</text>
-				<text class="remedy-desc">忘记打卡？提交补卡申请</text>
+			<view class="remedy-list" v-if="remedyRecords.length > 0">
+				<view class="remedy-item" v-for="(item, index) in remedyRecords" :key="index" @click="showRemedyDetail(item)">
+					<view class="remedy-item-left">
+						<view class="remedy-item-icon" :class="item.status">
+							<uni-icons type="paperplane" size="14" color="#fff"></uni-icons>
+						</view>
+						<view class="remedy-item-info">
+							<text class="remedy-item-type">{{ item.type }}</text>
+							<text class="remedy-item-time">{{ item.time }}</text>
+						</view>
+					</view>
+					<text class="remedy-item-status" :class="item.status">{{ item.statusText }}</text>
+				</view>
 			</view>
-			<uni-icons type="right" size="16" color="#C0C4CC"></uni-icons>
+			<view class="remedy-empty" v-else>
+				<text class="remedy-empty-text">暂无补卡记录</text>
+			</view>
 		</view>
 
 		<!-- 底部信息 -->
@@ -177,6 +196,36 @@
 			<view class="info-row">
 				<text class="info-label">弹性时间</text>
 				<text class="info-value">{{ flexTimeDisplay }}</text>
+			</view>
+		</view>
+
+		<!-- 打卡类型选择面板 -->
+		<view class="clock-type-mask" v-if="showClockTypePicker" @click="showClockTypePicker = false"></view>
+		<view class="clock-type-panel" :class="{show: showClockTypePicker}">
+			<view class="panel-header">
+				<text class="panel-title">选择打卡方式</text>
+			</view>
+			<view class="panel-list">
+				<view class="panel-item" @click="selectClockType('normal')">
+					<view class="panel-item-icon normal">
+						<uni-icons type="location" size="24" color="#fff"></uni-icons>
+					</view>
+					<view class="panel-item-content">
+						<text class="panel-item-title">正常打卡</text>
+						<text class="panel-item-desc">在公司范围内打卡</text>
+					</view>
+					<uni-icons v-if="!isOutwork" type="checkmark" size="20" color="#1890FF"></uni-icons>
+				</view>
+				<view class="panel-item" @click="selectClockType('outwork')">
+					<view class="panel-item-icon outwork">
+						<uni-icons type="map" size="24" color="#fff"></uni-icons>
+					</view>
+					<view class="panel-item-content">
+						<text class="panel-item-title">外勤打卡</text>
+						<text class="panel-item-desc">不在公司可选择外勤打卡</text>
+					</view>
+					<uni-icons v-if="isOutwork" type="checkmark" size="20" color="#1890FF"></uni-icons>
+				</view>
 			</view>
 		</view>
 
@@ -248,6 +297,72 @@
 				<view class="btn-submit" @click="submitRemedy">提交申请</view>
 			</view>
 		</view>
+
+		<!-- 补卡详情弹窗 -->
+		<view class="modal-mask" v-if="showRemedyDetailModal" @click="showRemedyDetailModal = false"></view>
+		<view class="remedy-detail-modal" :class="{show: showRemedyDetailModal}">
+			<view class="modal-header">
+				<text class="modal-title">补卡详情</text>
+				<view class="modal-close" @click="showRemedyDetailModal = false">
+					<uni-icons type="close" size="20" color="#909399"></uni-icons>
+				</view>
+			</view>
+			<view class="modal-body" v-if="remedyDetail">
+				<view class="detail-item">
+					<text class="detail-label">补卡类型</text>
+					<text class="detail-value">{{ remedyDetail.type }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">补卡时间</text>
+					<text class="detail-value">{{ remedyDetail.time }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">申请时间</text>
+					<text class="detail-value">{{ remedyDetail.submitTime || remedyDetail.time }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">申请原因</text>
+					<text class="detail-value">{{ remedyDetail.reason || '因公外出' }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">审批状态</text>
+					<text class="detail-value" :class="'status-' + remedyDetail.status">{{ remedyDetail.statusText }}</text>
+				</view>
+			</view>
+		</view>
+
+		<!-- 打卡详情弹窗 -->
+		<view class="modal-mask" v-if="showClockDetailModal" @click="showClockDetailModal = false"></view>
+		<view class="clock-detail-modal" :class="{show: showClockDetailModal}">
+			<view class="modal-header">
+				<text class="modal-title">打卡详情</text>
+				<view class="modal-close" @click="showClockDetailModal = false">
+					<uni-icons type="close" size="20" color="#909399"></uni-icons>
+				</view>
+			</view>
+			<view class="modal-body" v-if="clockDetail">
+				<view class="detail-item">
+					<text class="detail-label">打卡类型</text>
+					<text class="detail-value">{{ clockDetail.title }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">打卡时间</text>
+					<text class="detail-value">{{ clockDetail.time }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">打卡方式</text>
+					<text class="detail-value">{{ clockDetail.isOutwork ? '外勤打卡' : '正常打卡' }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">打卡状态</text>
+					<text class="detail-value" :class="'status-' + clockDetail.statusClass">{{ clockDetail.status }}</text>
+				</view>
+				<view class="detail-item">
+					<text class="detail-label">打卡地点</text>
+					<text class="detail-value">{{ location }}</text>
+				</view>
+			</view>
+		</view>
 	</view>
 </template>
 
@@ -255,6 +370,7 @@
 	export default {
 		data() {
 			return {
+				statusBarHeight: 20,
 				currentTime: '',
 				currentDate: '',
 				location: '正在获取位置...',
@@ -281,6 +397,7 @@
 				],
 				currentShift: { id: 1, name: '标准班', startTime: '09:00', endTime: '18:00', flexMinutes: 30 },
 				showShiftPicker: false,
+				showClockTypePicker: false,
 
 				// 打卡统计
 				stats: {
@@ -295,7 +412,18 @@
 				remedyTypes: ['签到补卡', '签退补卡'],
 				remedyType: '签到补卡',
 				remedyTime: '09:00',
-				remedyReason: ''
+				remedyReason: '',
+				// 补卡详情弹窗
+				showRemedyDetailModal: false,
+				remedyDetail: null,
+				// 打卡详情弹窗
+				showClockDetailModal: false,
+				clockDetail: null,
+				// 补卡记录
+				remedyRecords: [
+					{ type: '签到补卡', time: '03-07 09:30', status: 'pending', statusText: '审批中' },
+					{ type: '签退补卡', time: '03-05 18:15', status: 'approved', statusText: '已通过' }
+				]
 			}
 		},
 		computed: {
@@ -336,6 +464,10 @@
 			}
 		},
 		onLoad() {
+			// 获取状态栏高度
+			const systemInfo = uni.getSystemInfoSync();
+			this.statusBarHeight = (systemInfo.statusBarHeight || 20) - 8;
+
 			this.updateTime();
 			this.simulateLocation();
 			this.loadStats();
@@ -364,13 +496,14 @@
 				// 模拟加载统计数据
 			},
 
-			toggleOutwork() {
-				this.isOutwork = !this.isOutwork;
-			},
-
 			selectShift(shift) {
 				this.currentShift = shift;
 				this.showShiftPicker = false;
+			},
+
+			selectClockType(type) {
+				this.isOutwork = type === 'outwork';
+				this.showClockTypePicker = false;
 			},
 
 			checkTimeStatus(type) {
@@ -486,9 +619,31 @@
 					uni.showToast({ title: '请输入补卡原因', icon: 'none' });
 					return;
 				}
+				// 添加补卡记录
+				const now = new Date();
+				const month = String(now.getMonth() + 1).padStart(2, '0');
+				const day = String(now.getDate()).padStart(2, '0');
+				this.remedyRecords.unshift({
+					type: this.remedyType,
+					time: `${month}-${day} ${this.remedyTime}`,
+					status: 'pending',
+					statusText: '审批中',
+					reason: this.remedyReason,
+					submitTime: `${month}-${day} ${this.remedyTime}`
+				});
 				uni.showToast({ title: '申请已提交', icon: 'success' });
 				this.showRemedyModal = false;
 				this.remedyReason = '';
+			},
+
+			showRemedyDetail(item) {
+				this.remedyDetail = item;
+				this.showRemedyDetailModal = true;
+			},
+
+			showClockDetail(item) {
+				this.clockDetail = item;
+				this.showClockDetailModal = true;
 			}
 		}
 	}
@@ -499,40 +654,54 @@
 		width: 100%;
 		min-height: 100vh;
 		background: #F5F7FA;
+		padding-bottom: 1rpx;
 	}
 
 	/* 顶部区域 */
 	.header {
 		background: linear-gradient(135deg, #1890FF 0%, #36A3F5 100%);
-		padding: 100rpx 30rpx 60rpx;
+		padding-left: 30rpx;
+		padding-right: 30rpx;
+		padding-bottom: 40rpx;
+		position: relative;
 	}
 
-	.header-top {
+	.header-row {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		margin-bottom: 40rpx;
+		margin-bottom: 30rpx;
 	}
 
-	.back-btn, .header-action {
-		width: 120rpx;
+	.back-btn {
+		width: 60rpx;
 		height: 60rpx;
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		justify-content: flex-start;
 	}
 
-	.header-action {
-		color: #fff;
-		font-size: 26rpx;
+	.header-right {
+		display: flex;
+		align-items: center;
+		padding: 10rpx 20rpx;
+		background: rgba(255, 255, 255, 0.15);
+		border-radius: 30rpx;
 	}
 
 	.shift-text {
-		margin-right: 4rpx;
+		font-size: 24rpx;
+		color: #fff;
+		margin-right: 6rpx;
+	}
+
+	.header-title-wrap {
+		text-align: center;
+		margin-bottom: 30rpx;
 	}
 
 	.header-title {
-		font-size: 36rpx;
+		font-size: 38rpx;
 		font-weight: 600;
 		color: #fff;
 	}
@@ -544,11 +713,11 @@
 	}
 
 	.date-info {
-		margin-bottom: 16rpx;
+		margin-bottom: 12rpx;
 	}
 
 	.date-text {
-		font-size: 32rpx;
+		font-size: 28rpx;
 		color: #fff;
 		font-weight: 500;
 	}
@@ -574,8 +743,8 @@
 	}
 
 	.location-status.success {
-		color: #52C41A;
-		background: rgba(82, 196, 26, 0.2);
+		color: #fff;
+		background: rgba(255, 255, 255, 0.25);
 	}
 
 	.location-status.abnormal {
@@ -588,8 +757,47 @@
 		background: #fff;
 		margin: -30rpx 30rpx 30rpx;
 		border-radius: 24rpx;
-		padding: 50rpx 30rpx;
+		padding: 40rpx 30rpx;
 		box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.08);
+		position: relative;
+	}
+
+	.clock-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: 30rpx;
+	}
+
+	.clock-date {
+		display: flex;
+		align-items: center;
+	}
+
+	.date-label {
+		font-size: 28rpx;
+		color: #303133;
+		font-weight: 500;
+	}
+
+	.clock-actions {
+		position: absolute;
+		right: 30rpx;
+		top: 30rpx;
+		display: flex;
+		align-items: center;
+		gap: 20rpx;
+		z-index: 10;
+	}
+
+	.action-btn {
+		width: 60rpx;
+		height: 60rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: #F5F7FA;
+		border-radius: 50%;
 	}
 
 	.time-display {
@@ -618,49 +826,6 @@
 		background: linear-gradient(90deg, transparent, #1890FF, transparent);
 		border-radius: 2rpx;
 		opacity: 0.6;
-	}
-
-	/* 外勤切换 */
-	.outwork-toggle {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		margin-bottom: 30rpx;
-	}
-
-	.toggle-switch {
-		width: 88rpx;
-		height: 48rpx;
-		background: #E0E0E0;
-		border-radius: 24rpx;
-		position: relative;
-		transition: background 0.3s;
-	}
-
-	.toggle-switch.active {
-		background: #1890FF;
-	}
-
-	.toggle-knob {
-		width: 44rpx;
-		height: 44rpx;
-		background: #fff;
-		border-radius: 50%;
-		position: absolute;
-		top: 2rpx;
-		left: 2rpx;
-		transition: transform 0.3s;
-		box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.15);
-	}
-
-	.toggle-switch.active .toggle-knob {
-		transform: translateX(40rpx);
-	}
-
-	.toggle-label {
-		font-size: 26rpx;
-		color: #606266;
-		margin-left: 16rpx;
 	}
 
 	/* 3D翻转按钮 */
@@ -921,15 +1086,123 @@
 		color: #C0C4CC;
 	}
 
-	/* 补卡申请入口 */
+	/* 补卡记录 */
 	.remedy-section {
 		margin: 0 30rpx 30rpx;
 		background: #fff;
 		border-radius: 24rpx;
 		padding: 30rpx;
+		box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+	}
+
+	.remedy-header {
 		display: flex;
 		align-items: center;
-		box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+		justify-content: space-between;
+		margin-bottom: 24rpx;
+	}
+
+	.remedy-title {
+		font-size: 30rpx;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.remedy-add {
+		display: flex;
+		align-items: center;
+	}
+
+	.remedy-add-text {
+		font-size: 24rpx;
+		color: #1890FF;
+		margin-left: 6rpx;
+	}
+
+	.remedy-list {
+		max-height: 300rpx;
+		overflow-y: auto;
+	}
+
+	.remedy-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 20rpx 0;
+		border-bottom: 1rpx solid #F2F4F7;
+	}
+
+	.remedy-item:last-child {
+		border-bottom: none;
+	}
+
+	.remedy-item-left {
+		display: flex;
+		align-items: center;
+	}
+
+	.remedy-item-icon {
+		width: 48rpx;
+		height: 48rpx;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-right: 16rpx;
+	}
+
+	.remedy-item-icon.pending {
+		background: linear-gradient(135deg, #FAAD14 0%, #FCD34D 100%);
+	}
+
+	.remedy-item-icon.approved {
+		background: linear-gradient(135deg, #52C41A 0%, #73D13D 100%);
+	}
+
+	.remedy-item-icon.rejected {
+		background: linear-gradient(135deg, #FF4D4F 0%, #FF7875 100%);
+	}
+
+	.remedy-item-info {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.remedy-item-type {
+		font-size: 26rpx;
+		color: #303133;
+	}
+
+	.remedy-item-time {
+		font-size: 22rpx;
+		color: #909399;
+		margin-top: 4rpx;
+	}
+
+	.remedy-item-status {
+		font-size: 24rpx;
+	}
+
+	.remedy-item-status.pending {
+		color: #FAAD14;
+	}
+
+	.remedy-item-status.approved {
+		color: #52C41A;
+	}
+
+	.remedy-item-status.rejected {
+		color: #FF4D4F;
+	}
+
+	.remedy-empty {
+		padding: 40rpx 0;
+		text-align: center;
+	}
+
+	.remedy-empty-text {
+		font-size: 26rpx;
+		color: #C0C4CC;
 	}
 
 	.remedy-icon {
@@ -947,23 +1220,9 @@
 		flex: 1;
 	}
 
-	.remedy-title {
-		font-size: 28rpx;
-		color: #303133;
-		font-weight: 500;
-		display: block;
-	}
-
-	.remedy-desc {
-		font-size: 24rpx;
-		color: #909399;
-		margin-top: 4rpx;
-		display: block;
-	}
-
 	/* 底部信息 */
 	.bottom-info {
-		margin: 0 30rpx 40rpx;
+		margin: 0 30rpx 30rpx;
 		background: #fff;
 		border-radius: 24rpx;
 		padding: 30rpx;
@@ -1073,6 +1332,94 @@
 		margin-top: 4rpx;
 	}
 
+	/* 打卡类型选择面板 */
+	.clock-type-mask {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background: rgba(0, 0, 0, 0.5);
+		z-index: 100;
+	}
+
+	.clock-type-panel {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background: #fff;
+		border-radius: 24rpx 24rpx 0 0;
+		transform: translateY(100%);
+		transition: transform 0.3s;
+		z-index: 101;
+	}
+
+	.clock-type-panel.show {
+		transform: translateY(0);
+	}
+
+	.panel-header {
+		padding: 30rpx;
+		border-bottom: 1rpx solid #F2F4F7;
+		text-align: center;
+	}
+
+	.panel-title {
+		font-size: 32rpx;
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.panel-list {
+		padding: 20rpx 30rpx 60rpx;
+	}
+
+	.panel-item {
+		display: flex;
+		align-items: center;
+		padding: 24rpx;
+		border-radius: 16rpx;
+		margin-bottom: 16rpx;
+		background: #F5F7FA;
+	}
+
+	.panel-item-icon {
+		width: 80rpx;
+		height: 80rpx;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-right: 20rpx;
+	}
+
+	.panel-item-icon.normal {
+		background: linear-gradient(135deg, #52C41A 0%, #73D13D 100%);
+	}
+
+	.panel-item-icon.outwork {
+		background: linear-gradient(135deg, #FAAD14 0%, #FCD34D 100%);
+	}
+
+	.panel-item-content {
+		flex: 1;
+	}
+
+	.panel-item-title {
+		font-size: 28rpx;
+		color: #303133;
+		font-weight: 500;
+		display: block;
+	}
+
+	.panel-item-desc {
+		font-size: 24rpx;
+		color: #909399;
+		margin-top: 4rpx;
+		display: block;
+	}
+
 	/* 补卡弹窗 */
 	.modal-mask {
 		position: fixed;
@@ -1177,5 +1524,72 @@
 	.btn-submit {
 		color: #1890FF;
 		font-weight: 500;
+	}
+
+	/* 补卡详情弹窗 */
+	.remedy-detail-modal {
+		position: fixed;
+		left: 30rpx;
+		right: 30rpx;
+		top: 50%;
+		transform: translateY(-50%) scale(0);
+		background: #fff;
+		border-radius: 24rpx;
+		transition: transform 0.3s;
+		z-index: 101;
+	}
+
+	.remedy-detail-modal.show {
+		transform: translateY(-50%) scale(1);
+	}
+
+	.detail-item {
+		display: flex;
+		justify-content: space-between;
+		padding: 24rpx 0;
+		border-bottom: 1rpx solid #F2F4F7;
+	}
+
+	.detail-item:last-child {
+		border-bottom: none;
+	}
+
+	.detail-label {
+		font-size: 26rpx;
+		color: #909399;
+	}
+
+	.detail-value {
+		font-size: 26rpx;
+		color: #303133;
+	}
+
+	.detail-value.status-pending {
+		color: #FAAD14;
+	}
+
+	.detail-value.status-approved {
+		color: #52C41A;
+	}
+
+	.detail-value.status-rejected {
+		color: #FF4D4F;
+	}
+
+	/* 打卡详情弹窗 */
+	.clock-detail-modal {
+		position: fixed;
+		left: 30rpx;
+		right: 30rpx;
+		top: 50%;
+		transform: translateY(-50%) scale(0);
+		background: #fff;
+		border-radius: 24rpx;
+		transition: transform 0.3s;
+		z-index: 101;
+	}
+
+	.clock-detail-modal.show {
+		transform: translateY(-50%) scale(1);
 	}
 </style>

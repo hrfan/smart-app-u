@@ -37,6 +37,13 @@
 				"navigationBarTitleText": "",
 				"navigationStyle": "custom"
 			}
+		},
+		{
+			"path": "pages/clockin/clockin",
+			"style": {
+				"navigationBarTitleText": "考勤打卡",
+				"navigationStyle": "custom"
+			}
 		}
 	],
 	"globalStyle": {

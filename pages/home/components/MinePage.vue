@@ -118,6 +118,11 @@
 		},
 		methods: {
 			handleClick(item) {
+				// 考勤打卡跳转到打卡页面
+				if (item.title === '考勤') {
+					uni.navigateTo({ url: '/pages/clockin/clockin' });
+					return;
+				}
 				uni.showToast({ title: item.title, icon: 'none' });
 			},
 			handleLogout() {
