@@ -65,44 +65,62 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				currentDate: '',
-				workStats: [
-					{ value: '12', label: '待审批' },
-					{ value: '5', label: '待处理' },
-					{ value: '8', label: '已完成' },
-					{ value: '3', label: '进行中' }
-				],
-				workApps: [
-					{ icon: 'calendar', title: '日历', color: '#1890ff' },
-					{ icon: 'paper', title: '审批', color: '#52c41a' },
-					{ icon: 'folder', title: '云盘', color: '#faad14' },
-					{ icon: 'chat', title: '会议', color: '#eb2f96' },
-					{ icon: 'flag', title: '任务', color: '#722ed1' },
-					{ icon: 'contact', title: '考勤', color: '#13c2c2' }
-				],
-				approvals: [
-					{ icon: 'flag', title: '请假审批', desc: '2条待审批', color: '#1890ff', count: 2 },
-					{ icon: 'wallet', title: '报销审批', desc: '1条待审批', color: '#52c41a', count: 1 },
-					{ icon: 'shop', title: '采购审批', desc: '暂无', color: '#faad14', count: 0 },
-					{ icon: 'paper', title: '其他审批', desc: '暂无', color: '#722ed1', count: 0 }
-				]
-			}
-		},
-		onLoad() {
-			this.getCurrentDate();
-		},
-		methods: {
-			getCurrentDate() {
-				const date = new Date();
-				const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-				this.currentDate = `${date.getMonth() + 1}月${date.getDate()}日 ${weekDays[date.getDay()]}`;
-			}
-		}
-	}
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+
+const currentDate = ref('')
+
+interface WorkStat {
+	value: string
+	label: string
+}
+
+interface WorkApp {
+	icon: string
+	title: string
+	color: string
+}
+
+interface Approval {
+	icon: string
+	title: string
+	desc: string
+	color: string
+	count: number
+}
+
+const workStats = ref<WorkStat[]>([
+	{ value: '12', label: '待审批' },
+	{ value: '5', label: '待处理' },
+	{ value: '8', label: '已完成' },
+	{ value: '3', label: '进行中' }
+])
+
+const workApps = ref<WorkApp[]>([
+	{ icon: 'calendar', title: '日历', color: '#1890ff' },
+	{ icon: 'paper', title: '审批', color: '#52c41a' },
+	{ icon: 'folder', title: '云盘', color: '#faad14' },
+	{ icon: 'chat', title: '会议', color: '#eb2f96' },
+	{ icon: 'flag', title: '任务', color: '#722ed1' },
+	{ icon: 'contact', title: '考勤', color: '#13c2c2' }
+])
+
+const approvals = ref<Approval[]>([
+	{ icon: 'flag', title: '请假审批', desc: '2条待审批', color: '#1890ff', count: 2 },
+	{ icon: 'wallet', title: '报销审批', desc: '1条待审批', color: '#52c41a', count: 1 },
+	{ icon: 'shop', title: '采购审批', desc: '暂无', color: '#faad14', count: 0 },
+	{ icon: 'paper', title: '其他审批', desc: '暂无', color: '#722ed1', count: 0 }
+])
+
+onMounted(() => {
+	getCurrentDate()
+})
+
+const getCurrentDate = () => {
+	const date = new Date()
+	const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+	currentDate.value = `${date.getMonth() + 1}月${date.getDate()}日 ${weekDays[date.getDay()]}`
+}
 </script>
 
 <style lang="scss" scoped>

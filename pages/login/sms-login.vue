@@ -74,72 +74,72 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				phone: '',
-				code: '',
-				countdown: 0,
-				timer: null
-			}
-		},
-		onUnload() {
-			this.clearTimer();
-		},
-		methods: {
-			goBack() {
-				uni.navigateBack();
-			},
-			sendCode() {
-				if (this.countdown > 0) return;
+<script setup lang="ts">
+import { ref, onUnmounted } from 'vue'
 
-				if (!this.phone || this.phone.length !== 11) {
-					uni.showToast({ title: '请输入正确的手机号', icon: 'none' });
-					return;
-				}
+const phone = ref('')
+const code = ref('')
+const countdown = ref(0)
+let timer: ReturnType<typeof setInterval> | null = null
 
-				// 开始倒计时
-				this.countdown = 60;
-				this.timer = setInterval(() => {
-					this.countdown--;
-					if (this.countdown <= 0) {
-						this.clearTimer();
-					}
-				}, 1000);
+onUnmounted(() => {
+	clearTimer()
+})
 
-				uni.showToast({ title: '验证码已发送', icon: 'success' });
-			},
-			clearTimer() {
-				if (this.timer) {
-					clearInterval(this.timer);
-					this.timer = null;
-				}
-			},
-			handleLogin() {
-				if (!this.phone || this.phone.length !== 11) {
-					uni.showToast({ title: '请输入手机号', icon: 'none' });
-					return;
-				}
-				if (!this.code || this.code.length < 4) {
-					uni.showToast({ title: '请输入验证码', icon: 'none' });
-					return;
-				}
+const goBack = () => {
+	uni.navigateBack()
+}
 
-				uni.showLoading({ title: '登录中...', mask: true });
+const sendCode = () => {
+	if (countdown.value > 0) return
 
-				setTimeout(() => {
-					uni.hideLoading();
-					uni.showToast({ title: '登录成功', icon: 'success' });
-				}, 1500);
-			},
-			switchToPasswordLogin() {
-				uni.redirectTo({
-					url: '/pages/login/login'
-				});
-			}
-		}
+	if (!phone.value || phone.value.length !== 11) {
+		uni.showToast({ title: '请输入正确的手机号', icon: 'none' })
+		return
 	}
+
+	// 开始倒计时
+	countdown.value = 60
+	timer = setInterval(() => {
+		countdown.value--
+		if (countdown.value <= 0) {
+			clearTimer()
+		}
+	}, 1000)
+
+	uni.showToast({ title: '验证码已发送', icon: 'success' })
+}
+
+const clearTimer = () => {
+	if (timer) {
+		clearInterval(timer)
+		timer = null
+	}
+}
+
+const handleLogin = () => {
+	if (!phone.value || phone.value.length !== 11) {
+		uni.showToast({ title: '请输入手机号', icon: 'none' })
+		return
+	}
+	if (!code.value || code.value.length < 4) {
+		uni.showToast({ title: '请输入验证码', icon: 'none' })
+		return
+	}
+
+	uni.showLoading({ title: '登录中...', mask: true })
+
+	setTimeout(() => {
+		uni.hideLoading()
+		uni.showToast({ title: '登录成功', icon: 'success' })
+	}, 1500)
+}
+
+const switchToPasswordLogin = () => {
+	uni.redirectTo({
+		url: '/pages/login/login'
+	})
+}
 </script>
 
 <style lang="scss">

@@ -99,77 +99,76 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				username: '',
-				password: '',
-				rememberPwd: false
-			}
-		},
-		onLoad() {
-			const savedUser = uni.getStorageSync('savedUsername');
-			const savedPwd = uni.getStorageSync('savedPassword');
-			if (savedUser && savedPwd) {
-				this.username = savedUser;
-				this.password = savedPwd;
-				this.rememberPwd = true;
-			}
-		},
-		methods: {
-			handleLogin() {
-				if (!this.username) {
-					uni.showToast({ title: '请输入用户名', icon: 'none' });
-					return;
-				}
-				if (!this.password) {
-					uni.showToast({ title: '请输入密码', icon: 'none' });
-					return;
-				}
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
 
-				// 验证用户名和密码
-				if (this.username !== '123' || this.password !== '123') {
-					uni.showToast({ title: '用户名或密码错误', icon: 'none' });
-					return;
-				}
+const username = ref('')
+const password = ref('')
+const rememberPwd = ref(false)
 
-				if (this.rememberPwd) {
-					uni.setStorageSync('savedUsername', this.username);
-					uni.setStorageSync('savedPassword', this.password);
-				} else {
-					uni.removeStorageSync('savedUsername');
-					uni.removeStorageSync('savedPassword');
-				}
-
-				uni.showLoading({ title: '登录中...', mask: true });
-
-				setTimeout(() => {
-					uni.hideLoading();
-					uni.setStorageSync('loggedUsername', this.username);
-					uni.setStorageSync('isLoggedIn', true);
-					uni.reLaunch({
-						url: '/pages/home/home'
-					});
-				}, 1000);
-			},
-			goToSmsLogin() {
-				uni.navigateTo({
-					url: '/pages/login/sms-login'
-				});
-			},
-			goToForgotPwd() {
-				uni.navigateTo({
-					url: '/pages/login/forgot-pwd'
-				});
-			},
-			goToRegister() {
-				uni.navigateTo({
-					url: '/pages/login/register'
-				});
-			}
-		}
+onMounted(() => {
+	const savedUser = uni.getStorageSync('savedUsername');
+	const savedPwd = uni.getStorageSync('savedPassword');
+	if (savedUser && savedPwd) {
+		username.value = savedUser;
+		password.value = savedPwd;
+		rememberPwd.value = true;
 	}
+})
+
+const handleLogin = () => {
+	if (!username.value) {
+		uni.showToast({ title: '请输入用户名', icon: 'none' });
+		return;
+	}
+	if (!password.value) {
+		uni.showToast({ title: '请输入密码', icon: 'none' });
+		return;
+	}
+
+	// 验证用户名和密码
+	if (username.value !== '123' || password.value !== '123') {
+		uni.showToast({ title: '用户名或密码错误', icon: 'none' });
+		return;
+	}
+
+	if (rememberPwd.value) {
+		uni.setStorageSync('savedUsername', username.value);
+		uni.setStorageSync('savedPassword', password.value);
+	} else {
+		uni.removeStorageSync('savedUsername');
+		uni.removeStorageSync('savedPassword');
+	}
+
+	uni.showLoading({ title: '登录中...', mask: true });
+
+	setTimeout(() => {
+		uni.hideLoading();
+		uni.setStorageSync('loggedUsername', username.value);
+		uni.setStorageSync('isLoggedIn', true);
+		uni.reLaunch({
+			url: '/pages/home/home'
+		});
+	}, 1000);
+}
+
+const goToSmsLogin = () => {
+	uni.navigateTo({
+		url: '/pages/login/sms-login'
+	});
+}
+
+const goToForgotPwd = () => {
+	uni.navigateTo({
+		url: '/pages/login/forgot-pwd'
+	});
+}
+
+const goToRegister = () => {
+	uni.navigateTo({
+		url: '/pages/login/register'
+	});
+}
 </script>
 
 <style lang="scss">

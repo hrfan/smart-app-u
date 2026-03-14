@@ -134,99 +134,99 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				username: '',
-				phone: '',
-				code: '',
-				password: '',
-				confirmPassword: '',
-				showPassword: false,
-				showConfirmPassword: false,
-				agreeAgreement: false,
-				countdown: 0,
-				timer: null
-			}
-		},
-		onUnload() {
-			this.clearTimer();
-		},
-		methods: {
-			goBack() {
-				uni.navigateBack();
-			},
-			sendCode() {
-				if (this.countdown > 0) return;
+<script setup lang="ts">
+import { ref, onUnmounted } from 'vue'
 
-				if (!this.phone || this.phone.length !== 11) {
-					uni.showToast({ title: '请输入正确的手机号', icon: 'none' });
-					return;
-				}
+const username = ref('')
+const phone = ref('')
+const code = ref('')
+const password = ref('')
+const confirmPassword = ref('')
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
+const agreeAgreement = ref(false)
+const countdown = ref(0)
+let timer: ReturnType<typeof setInterval> | null = null
 
-				// 开始倒计时
-				this.countdown = 60;
-				this.timer = setInterval(() => {
-					this.countdown--;
-					if (this.countdown <= 0) {
-						this.clearTimer();
-					}
-				}, 1000);
+onUnmounted(() => {
+	clearTimer()
+})
 
-				uni.showToast({ title: '验证码已发送', icon: 'success' });
-			},
-			clearTimer() {
-				if (this.timer) {
-					clearInterval(this.timer);
-					this.timer = null;
-				}
-			},
-			handleRegister() {
-				if (!this.username) {
-					uni.showToast({ title: '请输入用户名', icon: 'none' });
-					return;
-				}
-				if (!this.phone || this.phone.length !== 11) {
-					uni.showToast({ title: '请输入手机号', icon: 'none' });
-					return;
-				}
-				if (!this.code || this.code.length < 4) {
-					uni.showToast({ title: '请输入验证码', icon: 'none' });
-					return;
-				}
-				if (!this.password || this.password.length < 6) {
-					uni.showToast({ title: '请设置至少6位密码', icon: 'none' });
-					return;
-				}
-				if (this.password !== this.confirmPassword) {
-					uni.showToast({ title: '两次密码输入不一致', icon: 'none' });
-					return;
-				}
-				if (!this.agreeAgreement) {
-					uni.showToast({ title: '请阅读并同意用户协议', icon: 'none' });
-					return;
-				}
+const goBack = () => {
+	uni.navigateBack()
+}
 
-				uni.showLoading({ title: '注册中...', mask: true });
+const sendCode = () => {
+	if (countdown.value > 0) return
 
-				setTimeout(() => {
-					uni.hideLoading();
-					uni.showToast({ title: '注册成功', icon: 'success' });
-					setTimeout(() => {
-						uni.redirectTo({
-							url: '/pages/login/login'
-						});
-					}, 1500);
-				}, 1500);
-			},
-			goToLogin() {
-				uni.redirectTo({
-					url: '/pages/login/login'
-				});
-			}
-		}
+	if (!phone.value || phone.value.length !== 11) {
+		uni.showToast({ title: '请输入正确的手机号', icon: 'none' })
+		return
 	}
+
+	// 开始倒计时
+	countdown.value = 60
+	timer = setInterval(() => {
+		countdown.value--
+		if (countdown.value <= 0) {
+			clearTimer()
+		}
+	}, 1000)
+
+	uni.showToast({ title: '验证码已发送', icon: 'success' })
+}
+
+const clearTimer = () => {
+	if (timer) {
+		clearInterval(timer)
+		timer = null
+	}
+}
+
+const handleRegister = () => {
+	if (!username.value) {
+		uni.showToast({ title: '请输入用户名', icon: 'none' })
+		return
+	}
+	if (!phone.value || phone.value.length !== 11) {
+		uni.showToast({ title: '请输入手机号', icon: 'none' })
+		return
+	}
+	if (!code.value || code.value.length < 4) {
+		uni.showToast({ title: '请输入验证码', icon: 'none' })
+		return
+	}
+	if (!password.value || password.value.length < 6) {
+		uni.showToast({ title: '请设置至少6位密码', icon: 'none' })
+		return
+	}
+	if (password.value !== confirmPassword.value) {
+		uni.showToast({ title: '两次密码输入不一致', icon: 'none' })
+		return
+	}
+	if (!agreeAgreement.value) {
+		uni.showToast({ title: '请阅读并同意用户协议', icon: 'none' })
+		return
+	}
+
+	uni.showLoading({ title: '注册中...', mask: true })
+
+	setTimeout(() => {
+		uni.hideLoading()
+		uni.showToast({ title: '注册成功', icon: 'success' })
+		setTimeout(() => {
+			uni.redirectTo({
+				url: '/pages/login/login'
+			})
+		}, 1500)
+	}, 1500)
+}
+
+const goToLogin = () => {
+	uni.redirectTo({
+		url: '/pages/login/login'
+	})
+}
 </script>
 
 <style lang="scss">

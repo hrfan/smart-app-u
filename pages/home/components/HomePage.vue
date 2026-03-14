@@ -63,35 +63,52 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				banners: [
-					{ color: '#1890ff', text: '欢迎使用企业管理系统' },
-					{ color: '#52c41a', text: '高效办公 从这里开始' },
-					{ color: '#faad14', text: '随时随地 轻松管理' }
-				],
-				homeMenus: [
-					{ icon: 'folder', title: '文档', color: '#1890ff' },
-					{ icon: 'calendar', title: '日程', color: '#52c41a' },
-					{ icon: 'contact', title: '通讯录', color: '#faad14' },
-					{ icon: 'paperplane', title: '任务', color: '#eb2f96' }
-				],
-				quickActions: [
-					{ icon: 'plus', title: '发起审批', color: '#1890ff' },
-					{ icon: 'flag', title: '发起任务', color: '#52c41a' },
-					{ icon: 'chat', title: '发起会议', color: '#faad14' },
-					{ icon: 'upload', title: '上传文件', color: '#722ed1' }
-				],
-				tasks: [
-					{ tag: '紧急', priority: 'high', title: '完成季度工作报告', time: '今天 14:00' },
-					{ tag: '重要', priority: 'medium', title: '部门例会PPT准备', time: '明天 10:00' },
-					{ tag: '普通', priority: 'low', title: '更新客户资料', time: '本周五' }
-				]
-			}
-		}
-	}
+<script setup lang="ts">
+import { ref } from 'vue'
+
+interface BannerItem {
+	color: string
+	text: string
+}
+
+interface MenuItem {
+	icon: string
+	title: string
+	color: string
+}
+
+interface TaskItem {
+	tag: string
+	priority: string
+	title: string
+	time: string
+}
+
+const banners = ref<BannerItem[]>([
+	{ color: '#1890ff', text: '欢迎使用企业管理系统' },
+	{ color: '#52c41a', text: '高效办公 从这里开始' },
+	{ color: '#faad14', text: '随时随地 轻松管理' }
+])
+
+const homeMenus = ref<MenuItem[]>([
+	{ icon: 'folder', title: '文档', color: '#1890ff' },
+	{ icon: 'calendar', title: '日程', color: '#52c41a' },
+	{ icon: 'contact', title: '通讯录', color: '#faad14' },
+	{ icon: 'paperplane', title: '任务', color: '#eb2f96' }
+])
+
+const quickActions = ref<MenuItem[]>([
+	{ icon: 'plus', title: '发起审批', color: '#1890ff' },
+	{ icon: 'flag', title: '发起任务', color: '#52c41a' },
+	{ icon: 'chat', title: '发起会议', color: '#faad14' },
+	{ icon: 'upload', title: '上传文件', color: '#722ed1' }
+])
+
+const tasks = ref<TaskItem[]>([
+	{ tag: '紧急', priority: 'high', title: '完成季度工作报告', time: '今天 14:00' },
+	{ tag: '重要', priority: 'medium', title: '部门例会PPT准备', time: '明天 10:00' },
+	{ tag: '普通', priority: 'low', title: '更新客户资料', time: '本周五' }
+])
 </script>
 
 <style lang="scss" scoped>

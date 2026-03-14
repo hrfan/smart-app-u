@@ -84,61 +84,74 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				username: '',
-				stats: [
-					{ value: '28', label: '待办任务' },
-					{ value: '156', label: '审批' },
-					{ value: '42', label: '日志' }
-				],
-				services: [
-					{ icon: 'flag', title: '任务', color: '#1890FF' },
-					{ icon: 'paper', title: '审批', color: '#52C41A' },
-					{ icon: 'calendar', title: '考勤', color: '#FAAD14' },
-					{ icon: 'wallet', title: '报销', color: '#EB2F96' },
-					{ icon: 'folder', title: '云盘', color: '#722ED1' },
-					{ icon: 'chat', title: '会议', color: '#13C2C2' }
-				],
-				list1: [
-					{ icon: 'contact', title: '个人资料', color: '#1890FF' },
-					{ icon: 'bell', title: '通知设置', color: '#52C41A' },
-					{ icon: 'lock', title: '账号安全', color: '#FAAD14' }
-				],
-				list2: [
-					{ icon: 'help', title: '帮助与反馈', color: '#722ED1' },
-					{ icon: 'info', title: '关于系统', color: '#13C2C2' }
-				]
-			}
-		},
-		onLoad() {
-			this.username = uni.getStorageSync('loggedUsername') || '用户';
-		},
-		methods: {
-			handleClick(item) {
-				// 考勤打卡跳转到打卡页面
-				if (item.title === '考勤') {
-					uni.navigateTo({ url: '/pages/clockin/clockin' });
-					return;
-				}
-				uni.showToast({ title: item.title, icon: 'none' });
-			},
-			handleLogout() {
-				uni.showModal({
-					title: '提示',
-					content: '确定要退出登录吗？',
-					success: (res) => {
-						if (res.confirm) {
-							uni.removeStorageSync('isLoggedIn');
-							uni.reLaunch({ url: '/pages/login/login' });
-						}
-					}
-				});
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+
+interface ServiceItem {
+	icon: string
+	title: string
+	color: string
+}
+
+interface ListItem {
+	icon: string
+	title: string
+	color: string
+}
+
+const username = ref('')
+
+const stats = ref([
+	{ value: '28', label: '待办任务' },
+	{ value: '156', label: '审批' },
+	{ value: '42', label: '日志' }
+])
+
+const services = ref<ServiceItem[]>([
+	{ icon: 'flag', title: '任务', color: '#1890FF' },
+	{ icon: 'paper', title: '审批', color: '#52C41A' },
+	{ icon: 'calendar', title: '考勤', color: '#FAAD14' },
+	{ icon: 'wallet', title: '报销', color: '#EB2F96' },
+	{ icon: 'folder', title: '云盘', color: '#722ED1' },
+	{ icon: 'chat', title: '会议', color: '#13C2C2' }
+])
+
+const list1 = ref<ListItem[]>([
+	{ icon: 'contact', title: '个人资料', color: '#1890FF' },
+	{ icon: 'bell', title: '通知设置', color: '#52C41A' },
+	{ icon: 'lock', title: '账号安全', color: '#FAAD14' }
+])
+
+const list2 = ref<ListItem[]>([
+	{ icon: 'help', title: '帮助与反馈', color: '#722ED1' },
+	{ icon: 'info', title: '关于系统', color: '#13C2C2' }
+])
+
+onMounted(() => {
+	username.value = uni.getStorageSync('loggedUsername') || '用户'
+})
+
+const handleClick = (item: ListItem) => {
+	// 考勤打卡跳转到打卡页面
+	if (item.title === '考勤') {
+		uni.navigateTo({ url: '/pages/clockin/clockin' })
+		return
+	}
+	uni.showToast({ title: item.title, icon: 'none' })
+}
+
+const handleLogout = () => {
+	uni.showModal({
+		title: '提示',
+		content: '确定要退出登录吗？',
+		success: (res) => {
+			if (res.confirm) {
+				uni.removeStorageSync('isLoggedIn')
+				uni.reLaunch({ url: '/pages/login/login' })
 			}
 		}
-	}
+	})
+}
 </script>
 
 <style lang="scss" scoped>

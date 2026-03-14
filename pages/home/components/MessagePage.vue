@@ -35,25 +35,36 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				msgCategories: [
-					{ icon: 'chat', title: '系统通知', color: '#1890ff', count: 3 },
-					{ icon: 'staff', title: '@我的', color: '#52c41a', count: 5 },
-					{ icon: 'chatbubble', title: '私聊', color: '#faad14', count: 0 },
-					{ icon: 'groups', title: '群聊', color: '#eb2f96', count: 2 }
-				],
-				messages: [
-					{ name: '系统管理员', time: '10:30', content: '请于今天下午3点参加部门会议', avatar: '/static/logo.png' },
-					{ name: '张三', time: '09:45', content: '文件已经审批通过了', avatar: '/static/logo.png' },
-					{ name: '李四', time: '昨天', content: '周末一起吃饭吗？', avatar: '/static/logo.png' },
-					{ name: '王五', time: '昨天', content: '项目进度报告已提交', avatar: '/static/logo.png' }
-				]
-			}
-		}
-	}
+<script setup lang="ts">
+import { ref } from 'vue'
+
+interface MsgCategory {
+	icon: string
+	title: string
+	color: string
+	count: number
+}
+
+interface Message {
+	name: string
+	time: string
+	content: string
+	avatar: string
+}
+
+const msgCategories = ref<MsgCategory[]>([
+	{ icon: 'chat', title: '系统通知', color: '#1890ff', count: 3 },
+	{ icon: 'staff', title: '@我的', color: '#52c41a', count: 5 },
+	{ icon: 'chatbubble', title: '私聊', color: '#faad14', count: 0 },
+	{ icon: 'groups', title: '群聊', color: '#eb2f96', count: 2 }
+])
+
+const messages = ref<Message[]>([
+	{ name: '系统管理员', time: '10:30', content: '请于今天下午3点参加部门会议', avatar: '/static/logo.png' },
+	{ name: '张三', time: '09:45', content: '文件已经审批通过了', avatar: '/static/logo.png' },
+	{ name: '李四', time: '昨天', content: '周末一起吃饭吗？', avatar: '/static/logo.png' },
+	{ name: '王五', time: '昨天', content: '项目进度报告已提交', avatar: '/static/logo.png' }
+])
 </script>
 
 <style lang="scss" scoped>

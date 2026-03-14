@@ -50,167 +50,184 @@
 	</view>
 </template>
 
-<script>
-	import homeOn from '@/static/tabbar/icon-a1.png';
-	import homeOff from '@/static/tabbar/icon-a2.jpg';
-	import msgOn from '@/static/tabbar/icon-b1.png';
-	import msgOff from '@/static/tabbar/icon-b2.png';
-	import workOn from '@/static/tabbar/icon-c1.png';
-	import workOff from '@/static/tabbar/icon-c2.png';
-	import mineOn from '@/static/tabbar/icon-d1.png';
-	import mineOff from '@/static/tabbar/icon-d2.png';
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import homeOn from '@/static/tabbar/icon-a1.png';
+import homeOff from '@/static/tabbar/icon-a2.jpg';
+import msgOn from '@/static/tabbar/icon-b1.png';
+import msgOff from '@/static/tabbar/icon-b2.png';
+import workOn from '@/static/tabbar/icon-c1.png';
+import workOff from '@/static/tabbar/icon-c2.png';
+import mineOn from '@/static/tabbar/icon-d1.png';
+import mineOff from '@/static/tabbar/icon-d2.png';
 
-	// 节流函数 - 使用全局变量
-	let timer;
-	let flag;
-	const transitionDuration = 600;
-	const tabbarItemWidth = 36;
+// 节流函数
+let timer: ReturnType<typeof setTimeout> | null = null
+let flag = false
+const transitionDuration = 600
+const tabbarItemWidth = 36
 
-	export default {
-		data() {
-			return {
-				currentTab: 'home',
-				isTransition: false,
-				strLeft01: 0,
-				strLeft02: 0,
-				strLeft03: 0,
-				list: {
-					home: {
-						is: true,
-						title: '首页',
-						onIcon: homeOn,
-						offIcon: homeOff,
-						strLeft01: 5,
-						strLeft02: -5.5,
-						strLeft03: -5,
-						style01: { borderRadius: '3px', top: '15px', width: '6px', height: '6px' },
-						style02: { borderRadius: '2px', top: '26px', width: '9px', height: '3px' },
-						style03: { borderRadius: '4px 4px 0 0', top: '32px', width: '8px', height: '10px' }
-					},
-					message: {
-						is: false,
-						title: '消息',
-						onIcon: msgOn,
-						offIcon: msgOff,
-						strLeft01: -11,
-						strLeft02: -3,
-						strLeft03: 5,
-						style01: { borderRadius: '4px', top: '25px', width: '5px', height: '5px' },
-						style02: { borderRadius: '4px', top: '25px', width: '5px', height: '5px' },
-						style03: { borderRadius: '4px', top: '25px', width: '5px', height: '5px' }
-					},
-					work: {
-						is: false,
-						title: '工作',
-						onIcon: workOn,
-						offIcon: workOff,
-						strLeft01: -3,
-						strLeft02: -7,
-						strLeft03: -5,
-						style01: { borderRadius: '4px 4px 0 0', top: '12px', width: '6px', height: '5px' },
-						style02: { borderRadius: '2px', top: '43px', width: '14px', height: '3px' },
-						style03: { borderRadius: '5px 5px 0 0', top: '31px', width: '10px', height: '8px' }
-					},
-					mine: {
-						is: false,
-						title: '我的',
-						onIcon: mineOn,
-						offIcon: mineOff,
-						strLeft01: -5,
-						strLeft02: 3,
-						strLeft03: -5.5,
-						style01: { borderRadius: '4px', top: '21px', width: '3px', height: '6px' },
-						style02: { borderRadius: '4px', top: '21px', width: '3px', height: '6px' },
-						style03: { zIndex: '98', borderRadius: '0 0 5px 5px', top: '29px', width: '11px', height: '5px' }
-					}
-				}
+const currentTab = ref('home')
+const isTransition = ref(false)
+const strLeft01 = ref(0)
+const strLeft02 = ref(0)
+const strLeft03 = ref(0)
+
+interface TabItem {
+	is: boolean
+	title: string
+	onIcon: string
+	offIcon: string
+	strLeft01: number
+	strLeft02: number
+	strLeft03: number
+	style01: Record<string, string>
+	style02: Record<string, string>
+	style03: Record<string, string>
+}
+
+const list = reactive<Record<string, TabItem>>({
+	home: {
+		is: true,
+		title: '首页',
+		onIcon: homeOn,
+		offIcon: homeOff,
+		strLeft01: 5,
+		strLeft02: -5.5,
+		strLeft03: -5,
+		style01: { borderRadius: '3px', top: '15px', width: '6px', height: '6px' },
+		style02: { borderRadius: '2px', top: '26px', width: '9px', height: '3px' },
+		style03: { borderRadius: '4px 4px 0 0', top: '32px', width: '8px', height: '10px' }
+	},
+	message: {
+		is: false,
+		title: '消息',
+		onIcon: msgOn,
+		offIcon: msgOff,
+		strLeft01: -11,
+		strLeft02: -3,
+		strLeft03: 5,
+		style01: { borderRadius: '4px', top: '25px', width: '5px', height: '5px' },
+		style02: { borderRadius: '4px', top: '25px', width: '5px', height: '5px' },
+		style03: { borderRadius: '4px', top: '25px', width: '5px', height: '5px' }
+	},
+	work: {
+		is: false,
+		title: '工作',
+		onIcon: workOn,
+		offIcon: workOff,
+		strLeft01: -3,
+		strLeft02: -7,
+		strLeft03: -5,
+		style01: { borderRadius: '4px 4px 0 0', top: '12px', width: '6px', height: '5px' },
+		style02: { borderRadius: '2px', top: '43px', width: '14px', height: '3px' },
+		style03: { borderRadius: '5px 5px 0 0', top: '31px', width: '10px', height: '8px' }
+	},
+	mine: {
+		is: false,
+		title: '我的',
+		onIcon: mineOn,
+		offIcon: mineOff,
+		strLeft01: -5,
+		strLeft02: 3,
+		strLeft03: -5.5,
+		style01: { borderRadius: '4px', top: '21px', width: '3px', height: '6px' },
+		style02: { borderRadius: '4px', top: '21px', width: '3px', height: '6px' },
+		style03: { zIndex: '98', borderRadius: '0 0 5px 5px', top: '29px', width: '11px', height: '5px' }
+	}
+})
+
+const style01 = computed(() => {
+	return { left: `${strLeft01.value}px`, ...list[currentTab.value].style01 };
+})
+
+const style02 = computed(() => {
+	return { left: `${strLeft02.value}px`, ...list[currentTab.value].style02 };
+})
+
+const style03 = computed(() => {
+	return { left: `${strLeft03.value}px`, ...list[currentTab.value].style03 };
+})
+
+onMounted(() => {
+	nextTick(() => {
+		getDemRefAll({
+			selector: '.tabbar-item',
+			success: (e: any[]) => {
+				init(e);
 			}
-		},
-		computed: {
-			style01() {
-				return { left: `${this.strLeft01}px`, ...this.list[this.currentTab].style01 };
-			},
-			style02() {
-				return { left: `${this.strLeft02}px`, ...this.list[this.currentTab].style02 };
-			},
-			style03() {
-				return { left: `${this.strLeft03}px`, ...this.list[this.currentTab].style03 };
-			}
-		},
-		onLoad() {
-			this.$nextTick(() => {
-				this.getDemRefAll({
-					selector: '.tabbar-item',
-					success: (e) => {
-						this.init(e);
-					}
-				});
-			});
-		},
-		methods: {
-			init(e) {
-				e.forEach((item) => {
-					this.list[item.id].style = item;
-				});
-				const item = this.list[this.currentTab];
-				this.onTabbar(item, this.currentTab);
-			},
-			onTabbar(item, key) {
-				this.throttle(() => {
-					this.switchTabbarPage(key);
-					this.currentTab = key;
-					let left = item.style.left + (tabbarItemWidth / 2);
-					this.strLeft01 = left + item.strLeft01;
-					this.strLeft02 = left + item.strLeft02;
-					this.strLeft03 = left + item.strLeft03;
-					this.isTransition = true;
-					setTimeout(() => {
-						this.isTransition = false;
-					}, transitionDuration);
-				}, transitionDuration);
-			},
-			switchTabbarPage(key) {
-				if (this.currentTab === key) return;
-				const selectPageFlag = this.list[key].is;
-				if (selectPageFlag === undefined) return;
-				if (selectPageFlag === false) {
-					this.list[key].is = true;
-				}
-			},
-			// 获取元素位置
-			getDemRefAll(e) {
-				const {
-					selector,
-					success = () => {}
-				} = e;
-				return new Promise((r) => {
-					let view = uni.createSelectorQuery().selectAll(selector);
-					view.boundingClientRect((ref) => {
-						success(ref);
-						r(ref);
-					}).exec();
-				});
-			},
-			// 节流函数
-			throttle(func, wait = 500, immediate = true) {
-				if (immediate) {
-					if (!flag) {
-						flag = true;
-						typeof func === 'function' && func();
-						timer = setTimeout(() => {
-							flag = false;
-						}, wait);
-					}
-				} else if (!flag) {
-					flag = true;
-					timer = setTimeout(() => {
-						flag = false;
-						typeof func === 'function' && func();
-					}, wait);
-				}
-			}
+		});
+	});
+})
+
+const init = (e: any[]) => {
+	e.forEach((item) => {
+		list[item.id].style = item;
+	});
+	const item = list[currentTab.value];
+	onTabbar(item, currentTab.value);
+}
+
+const onTabbar = (item: TabItem, key: string) => {
+	throttle(() => {
+		switchTabbarPage(key);
+		currentTab.value = key;
+		let left = (item.style?.left || 0) + (tabbarItemWidth / 2);
+		strLeft01.value = left + item.strLeft01;
+		strLeft02.value = left + item.strLeft02;
+		strLeft03.value = left + item.strLeft03;
+		isTransition.value = true;
+		setTimeout(() => {
+			isTransition.value = false;
+		}, transitionDuration);
+	}, transitionDuration);
+}
+
+const switchTabbarPage = (key: string) => {
+	if (currentTab.value === key) return;
+	const selectPageFlag = list[key].is;
+	if (selectPageFlag === undefined) return;
+	if (selectPageFlag === false) {
+		list[key].is = true;
+	}
+}
+
+interface GetDemRefOptions {
+	selector: string
+	success?: (e: any[]) => void
+}
+
+const getDemRefAll = (e: GetDemRefOptions) => {
+	const {
+		selector,
+		success = () => {}
+	} = e;
+	return new Promise((r) => {
+		let view = uni.createSelectorQuery().selectAll(selector);
+		view.boundingClientRect((ref: any) => {
+			success(ref);
+			r(ref);
+		}).exec();
+	});
+}
+
+const throttle = (func: () => void, wait = 500, immediate = true) => {
+	if (immediate) {
+		if (!flag) {
+			flag = true;
+			typeof func === 'function' && func();
+			timer = setTimeout(() => {
+				flag = false;
+			}, wait);
 		}
-	};
+	} else if (!flag) {
+		flag = true;
+		timer = setTimeout(() => {
+			flag = false;
+			typeof func === 'function' && func();
+		}, wait);
+	}
+}
 </script>
 
 <style lang="scss" scoped>

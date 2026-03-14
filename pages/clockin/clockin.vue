@@ -366,287 +366,322 @@
 	</view>
 </template>
 
-<script>
-	export default {
-		data() {
-			return {
-				statusBarHeight: 20,
-				currentTime: '',
-				currentDate: '',
-				location: '正在获取位置...',
-				locationSuccess: false,
-				locationAbnormal: false,
-				isClocking: false,
-				isFlipping: false,
-				showCompleted: false,
-				isOutwork: false,
-				hasClockedIn: false,
-				hasClockedOut: false,
-				clockRecords: [],
+<script setup lang="ts">
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 
-				// 考勤信息
-				attendanceGroup: '默认考勤组',
-				department: '技术部',
+// 状态栏高度
+const statusBarHeight = ref(20)
 
-				// 班次配置
-				shifts: [
-					{ id: 1, name: '标准班', startTime: '09:00', endTime: '18:00', flexMinutes: 30 },
-					{ id: 2, name: '早班', startTime: '08:00', endTime: '17:00', flexMinutes: 30 },
-					{ id: 3, name: '晚班', startTime: '10:00', endTime: '19:00', flexMinutes: 30 },
-					{ id: 4, name: '弹性班', startTime: '09:30', endTime: '18:30', flexMinutes: 60 }
-				],
-				currentShift: { id: 1, name: '标准班', startTime: '09:00', endTime: '18:00', flexMinutes: 30 },
-				showShiftPicker: false,
-				showClockTypePicker: false,
+// 时间相关
+const currentTime = ref('')
+const currentDate = ref('')
 
-				// 打卡统计
-				stats: {
-					workDays: 22,
-					clockedDays: 15,
-					normalDays: 14,
-					lateDays: 1
-				},
+// 位置相关
+const location = ref('正在获取位置...')
+const locationSuccess = ref(false)
+const locationAbnormal = ref(false)
 
-				// 补卡申请
-				showRemedyModal: false,
-				remedyTypes: ['签到补卡', '签退补卡'],
-				remedyType: '签到补卡',
-				remedyTime: '09:00',
-				remedyReason: '',
-				// 补卡详情弹窗
-				showRemedyDetailModal: false,
-				remedyDetail: null,
-				// 打卡详情弹窗
-				showClockDetailModal: false,
-				clockDetail: null,
-				// 补卡记录
-				remedyRecords: [
-					{ type: '签到补卡', time: '03-07 09:30', status: 'pending', statusText: '审批中' },
-					{ type: '签退补卡', time: '03-05 18:15', status: 'approved', statusText: '已通过' }
-				]
-			}
-		},
-		computed: {
-			locationStatusClass() {
-				if (!this.locationSuccess) return '';
-				if (this.locationAbnormal) return 'abnormal';
-				return 'success';
-			},
-			locationStatusText() {
-				if (!this.locationSuccess) return '定位中...';
-				if (this.locationAbnormal) return '位置异常';
-				return '已定位';
-			},
-			workTimeDisplay() {
-				return `${this.currentShift.startTime} - ${this.currentShift.endTime}`;
-			},
-			flexTimeDisplay() {
-				return `迟到容忍 ${this.currentShift.flexMinutes} 分钟`;
-			},
-			flexTimeTip() {
-				const now = new Date();
-				const hour = now.getHours();
-				const minute = now.getMinutes();
-				const currentMinutes = hour * 60 + minute;
-				const [startHour, startMin] = this.currentShift.startTime.split(':').map(Number);
-				const flexStart = startHour * 60 + startMin - this.currentShift.flexMinutes;
+// 打卡状态
+const isClocking = ref(false)
+const isFlipping = ref(false)
+const showCompleted = ref(false)
+const isOutwork = ref(false)
+const hasClockedIn = ref(false)
+const hasClockedOut = ref(false)
 
-				if (!this.hasClockedIn && currentMinutes >= flexStart && currentMinutes < startHour * 60 + startMin) {
-					return `弹性时间内，迟到最多容忍${this.currentShift.flexMinutes}分钟`;
-				}
-				return '';
-			},
-			remedyStartTime() {
-				return '06:00';
-			},
-			remedyEndTime() {
-				return '23:59';
-			}
-		},
-		onLoad() {
-			// 获取状态栏高度
-			const systemInfo = uni.getSystemInfoSync();
-			this.statusBarHeight = (systemInfo.statusBarHeight || 20) - 8;
+// 打卡记录
+const clockRecords = ref<any[]>([])
 
-			this.updateTime();
-			this.simulateLocation();
-			this.loadStats();
-			setInterval(() => {
-				this.updateTime();
-			}, 1000);
-		},
-		methods: {
-			updateTime() {
-				const now = new Date();
-				this.currentTime = now.toTimeString().substring(0, 8);
-				const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-				this.currentDate = `${now.getMonth() + 1}月${now.getDate()}日 ${weekDays[now.getDay()]}`;
-			},
+// 考勤信息
+const attendanceGroup = ref('默认考勤组')
+const department = ref('技术部')
 
-			simulateLocation() {
-				setTimeout(() => {
-					this.location = '北京市朝阳区某某大厦';
-					this.locationSuccess = true;
-					// 模拟位置异常（在某些情况下）
-					// this.locationAbnormal = true;
-				}, 1500);
-			},
+// 班次配置
+interface Shift {
+	id: number
+	name: string
+	startTime: string
+	endTime: string
+	flexMinutes: number
+}
 
-			loadStats() {
-				// 模拟加载统计数据
-			},
+const shifts = ref<Shift[]>([
+	{ id: 1, name: '标准班', startTime: '09:00', endTime: '18:00', flexMinutes: 30 },
+	{ id: 2, name: '早班', startTime: '08:00', endTime: '17:00', flexMinutes: 30 },
+	{ id: 3, name: '晚班', startTime: '10:00', endTime: '19:00', flexMinutes: 30 },
+	{ id: 4, name: '弹性班', startTime: '09:30', endTime: '18:30', flexMinutes: 60 }
+])
+const currentShift = ref<Shift>({ id: 1, name: '标准班', startTime: '09:00', endTime: '18:00', flexMinutes: 30 })
 
-			selectShift(shift) {
-				this.currentShift = shift;
-				this.showShiftPicker = false;
-			},
+// 选择器状态
+const showShiftPicker = ref(false)
+const showClockTypePicker = ref(false)
 
-			selectClockType(type) {
-				this.isOutwork = type === 'outwork';
-				this.showClockTypePicker = false;
-			},
+// 打卡统计
+interface Stats {
+	workDays: number
+	clockedDays: number
+	normalDays: number
+	lateDays: number
+}
 
-			checkTimeStatus(type) {
-				const now = new Date();
-				const hour = now.getHours();
-				const minute = now.getMinutes();
-				const currentMinutes = hour * 60 + minute;
+const stats = reactive<Stats>({
+	workDays: 22,
+	clockedDays: 15,
+	normalDays: 14,
+	lateDays: 1
+})
 
-				const [startHour, startMin] = this.currentShift.startTime.split(':').map(Number);
-				const [endHour, endMin] = this.currentShift.endTime.split(':').map(Number);
-				const flexStart = startHour * 60 + startMin - this.currentShift.flexMinutes;
-				const flexEnd = endHour * 60 + endMin;
+// 补卡申请
+const showRemedyModal = ref(false)
+const remedyTypes = ref(['签到补卡', '签退补卡'])
+const remedyType = ref('签到补卡')
+const remedyTime = ref('09:00')
+const remedyReason = ref('')
 
-				if (type === 'morning') {
-					// 签到检查
-					if (currentMinutes >= flexStart && currentMinutes < startHour * 60 + startMin) {
-						return { status: 'normal', text: '正常' };
-					} else if (currentMinutes < flexStart) {
-						return { status: 'abnormal', text: '未开放' };
-					} else if (currentMinutes < startHour * 60 + startMin) {
-						return { status: 'abnormal', text: '迟到' };
-					} else {
-						return { status: 'abnormal', text: '迟到' };
-					}
-				} else {
-					// 签退检查
-					if (currentMinutes >= startHour * 60 + startMin && currentMinutes < flexEnd) {
-						return { status: 'normal', text: '正常' };
-					} else if (currentMinutes < startHour * 60 + startMin) {
-						return { status: 'abnormal', text: '未开放' };
-					} else {
-						return { status: 'abnormal', text: '已超时' };
-					}
-				}
-			},
+// 补卡详情弹窗
+const showRemedyDetailModal = ref(false)
+const remedyDetail = ref<any>(null)
 
-			goBack() {
-				uni.navigateBack();
-			},
+// 打卡详情弹窗
+const showClockDetailModal = ref(false)
+const clockDetail = ref<any>(null)
 
-			handleClock() {
-				if (this.isClocking) return;
+// 补卡记录
+const remedyRecords = ref<any[]>([
+	{ type: '签到补卡', time: '03-07 09:30', status: 'pending', statusText: '审批中' },
+	{ type: '签退补卡', time: '03-05 18:15', status: 'approved', statusText: '已通过' }
+])
 
-				this.isClocking = true;
+// 计算属性
+const locationStatusClass = computed(() => {
+	if (!locationSuccess.value) return ''
+	if (locationAbnormal.value) return 'abnormal'
+	return 'success'
+})
 
-				uni.vibrateShort({ success: () => {} });
+const locationStatusText = computed(() => {
+	if (!locationSuccess.value) return '定位中...'
+	if (locationAbnormal.value) return '位置异常'
+	return '已定位'
+})
 
-				const isMorning = !this.hasClockedIn;
+const workTimeDisplay = computed(() => {
+	return `${currentShift.value.startTime} - ${currentShift.value.endTime}`
+})
 
-				if (this.hasClockedIn && this.hasClockedOut) {
-					this.isFlipping = false;
-					setTimeout(() => {
-						this.doClockIn(isMorning);
-					}, 180);
-				} else {
-					this.doClockIn(isMorning);
-				}
-			},
+const flexTimeDisplay = computed(() => {
+	return `迟到容忍 ${currentShift.value.flexMinutes} 分钟`
+})
 
-			doClockIn(isMorning) {
-				const timeResult = this.checkTimeStatus(isMorning ? 'morning' : 'evening');
+const flexTimeTip = computed(() => {
+	const now = new Date()
+	const hour = now.getHours()
+	const minute = now.getMinutes()
+	const currentMinutes = hour * 60 + minute
+	const [startHour, startMin] = currentShift.value.startTime.split(':').map(Number)
+	const flexStart = startHour * 60 + startMin - currentShift.value.flexMinutes
 
-				this.isFlipping = true;
+	if (!hasClockedIn.value && currentMinutes >= flexStart && currentMinutes < startHour * 60 + startMin) {
+		return `弹性时间内，迟到最多容忍${currentShift.value.flexMinutes}分钟`
+	}
+	return ''
+})
 
-				setTimeout(() => {
-					const record = {
-						title: isMorning ? '签到' : '签退',
-						time: this.currentTime,
-						status: timeResult.text,
-						statusClass: timeResult.status,
-						icon: isMorning ? 'arrow-up' : 'arrow-down',
-						type: isMorning ? 'morning' : 'evening',
-						isOutwork: this.isOutwork
-					};
+const remedyStartTime = computed(() => '06:00')
+const remedyEndTime = computed(() => '23:59')
 
-					if (isMorning) {
-						this.hasClockedIn = true;
-						this.clockRecords.unshift(record);
-					} else {
-						this.hasClockedOut = true;
-						this.clockRecords.unshift(record);
+let timeInterval: ReturnType<typeof setInterval> | null = null
 
-						this.showCompleted = true;
-						setTimeout(() => {
-							this.showCompleted = false;
-							this.isFlipping = false;
-							this.isClocking = false;
-						}, 500);
-					}
+onMounted(() => {
+	// 获取状态栏高度
+	const systemInfo = uni.getSystemInfoSync()
+	statusBarHeight.value = (systemInfo.statusBarHeight || 20) - 8
 
-					uni.showToast({
-						title: isMorning ? '签到成功' : '签退成功',
-						icon: 'success',
-						duration: 1500
-					});
+	updateTime()
+	simulateLocation()
+	loadStats()
 
-					if (isMorning) {
-						this.isClocking = false;
-					}
-				}, 175);
-			},
+	timeInterval = setInterval(() => {
+		updateTime()
+	}, 1000)
+})
 
-			onRemedyTypeChange(e) {
-				this.remedyType = this.remedyTypes[e.detail.value];
-			},
+onUnmounted(() => {
+	if (timeInterval) {
+		clearInterval(timeInterval)
+	}
+})
 
-			onRemedyTimeChange(e) {
-				this.remedyTime = e.detail.value;
-			},
+const updateTime = () => {
+	const now = new Date()
+	currentTime.value = now.toTimeString().substring(0, 8)
+	const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+	currentDate.value = `${now.getMonth() + 1}月${now.getDate()}日 ${weekDays[now.getDay()]}`
+}
 
-			submitRemedy() {
-				if (!this.remedyReason) {
-					uni.showToast({ title: '请输入补卡原因', icon: 'none' });
-					return;
-				}
-				// 添加补卡记录
-				const now = new Date();
-				const month = String(now.getMonth() + 1).padStart(2, '0');
-				const day = String(now.getDate()).padStart(2, '0');
-				this.remedyRecords.unshift({
-					type: this.remedyType,
-					time: `${month}-${day} ${this.remedyTime}`,
-					status: 'pending',
-					statusText: '审批中',
-					reason: this.remedyReason,
-					submitTime: `${month}-${day} ${this.remedyTime}`
-				});
-				uni.showToast({ title: '申请已提交', icon: 'success' });
-				this.showRemedyModal = false;
-				this.remedyReason = '';
-			},
+const simulateLocation = () => {
+	setTimeout(() => {
+		location.value = '北京市朝阳区某某大厦'
+		locationSuccess.value = true
+		// 模拟位置异常（在某些情况下）
+		// locationAbnormal.value = true;
+	}, 1500)
+}
 
-			showRemedyDetail(item) {
-				this.remedyDetail = item;
-				this.showRemedyDetailModal = true;
-			},
+const loadStats = () => {
+	// 模拟加载统计数据
+}
 
-			showClockDetail(item) {
-				this.clockDetail = item;
-				this.showClockDetailModal = true;
-			}
+const selectShift = (shift: Shift) => {
+	currentShift.value = shift
+	showShiftPicker.value = false
+}
+
+const selectClockType = (type: string) => {
+	isOutwork.value = type === 'outwork'
+	showClockTypePicker.value = false
+}
+
+const checkTimeStatus = (type: string) => {
+	const now = new Date()
+	const hour = now.getHours()
+	const minute = now.getMinutes()
+	const currentMinutes = hour * 60 + minute
+
+	const [startHour, startMin] = currentShift.value.startTime.split(':').map(Number)
+	const [endHour, endMin] = currentShift.value.endTime.split(':').map(Number)
+	const flexStart = startHour * 60 + startMin - currentShift.value.flexMinutes
+	const flexEnd = endHour * 60 + endMin
+
+	if (type === 'morning') {
+		// 签到检查
+		if (currentMinutes >= flexStart && currentMinutes < startHour * 60 + startMin) {
+			return { status: 'normal', text: '正常' }
+		} else if (currentMinutes < flexStart) {
+			return { status: 'abnormal', text: '未开放' }
+		} else if (currentMinutes < startHour * 60 + startMin) {
+			return { status: 'abnormal', text: '迟到' }
+		} else {
+			return { status: 'abnormal', text: '迟到' }
+		}
+	} else {
+		// 签退检查
+		if (currentMinutes >= startHour * 60 + startMin && currentMinutes < flexEnd) {
+			return { status: 'normal', text: '正常' }
+		} else if (currentMinutes < startHour * 60 + startMin) {
+			return { status: 'abnormal', text: '未开放' }
+		} else {
+			return { status: 'abnormal', text: '已超时' }
 		}
 	}
+}
+
+const goBack = () => {
+	uni.navigateBack()
+}
+
+const handleClock = () => {
+	if (isClocking.value) return
+
+	isClocking.value = true
+
+	uni.vibrateShort({ success: () => {} })
+
+	const isMorning = !hasClockedIn.value
+
+	if (hasClockedIn.value && hasClockedOut.value) {
+		isFlipping.value = false
+		setTimeout(() => {
+			doClockIn(isMorning)
+		}, 180)
+	} else {
+		doClockIn(isMorning)
+	}
+}
+
+const doClockIn = (isMorning: boolean) => {
+	const timeResult = checkTimeStatus(isMorning ? 'morning' : 'evening')
+
+	isFlipping.value = true
+
+	setTimeout(() => {
+		const record = {
+			title: isMorning ? '签到' : '签退',
+			time: currentTime.value,
+			status: timeResult.text,
+			statusClass: timeResult.status,
+			icon: isMorning ? 'arrow-up' : 'arrow-down',
+			type: isMorning ? 'morning' : 'evening',
+			isOutwork: isOutwork.value
+		}
+
+		if (isMorning) {
+			hasClockedIn.value = true
+			clockRecords.value.unshift(record)
+		} else {
+			hasClockedOut.value = true
+			clockRecords.value.unshift(record)
+
+			showCompleted.value = true
+			setTimeout(() => {
+				showCompleted.value = false
+				isFlipping.value = false
+				isClocking.value = false
+			}, 500)
+		}
+
+		uni.showToast({
+			title: isMorning ? '签到成功' : '签退成功',
+			icon: 'success',
+			duration: 1500
+		})
+
+		if (isMorning) {
+			isClocking.value = false
+		}
+	}, 175)
+}
+
+const onRemedyTypeChange = (e: any) => {
+	remedyType.value = remedyTypes.value[e.detail.value]
+}
+
+const onRemedyTimeChange = (e: any) => {
+	remedyTime.value = e.detail.value
+}
+
+const submitRemedy = () => {
+	if (!remedyReason.value) {
+		uni.showToast({ title: '请输入补卡原因', icon: 'none' })
+		return
+	}
+	// 添加补卡记录
+	const now = new Date()
+	const month = String(now.getMonth() + 1).padStart(2, '0')
+	const day = String(now.getDate()).padStart(2, '0')
+	remedyRecords.value.unshift({
+		type: remedyType.value,
+		time: `${month}-${day} ${remedyTime.value}`,
+		status: 'pending',
+		statusText: '审批中',
+		reason: remedyReason.value,
+		submitTime: `${month}-${day} ${remedyTime.value}`
+	})
+	uni.showToast({ title: '申请已提交', icon: 'success' })
+	showRemedyModal.value = false
+	remedyReason.value = ''
+}
+
+const showRemedyDetail = (item: any) => {
+	remedyDetail.value = item
+	showRemedyDetailModal.value = true
+}
+
+const showClockDetail = (item: any) => {
+	clockDetail.value = item
+	showClockDetailModal.value = true
+}
 </script>
 
 <style lang="scss" scoped>
